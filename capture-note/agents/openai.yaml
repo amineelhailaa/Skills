@@ -1,0 +1,13 @@
+interface:
+  display_name: "Capture Note"
+  short_description: "Save developer knowledge safely to Notion"
+  default_prompt: "Use $capture-note to save this conversation in my existing Notion Developer Hub."
+
+dependencies:
+  tools:
+    - type: "mcp"
+      value: "notion"
+      description: "Connected Notion workspace used by the Developer Hub"
+
+policy:
+  allow_implicit_invocation: true
