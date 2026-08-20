@@ -1,0 +1,6 @@
+interface:
+  display_name: "Obside This"
+  short_description: "Review a chat topic for complete understanding"
+  default_prompt: "Use $obside-this to review this topic and explain every relevant aspect accurately."
+policy:
+  allow_implicit_invocation: false
