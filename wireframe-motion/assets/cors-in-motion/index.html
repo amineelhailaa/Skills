@@ -1,0 +1,729 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>CORS in motion</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #181818;
+      color: #f6f5f2;
+      font:
+        16px Arial,
+        sans-serif;
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      min-height: 365px;
+    }
+    main {
+      display: flex;
+      flex: 1;
+      min-height: 0;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 1vh 0;
+    }
+    header {
+      text-align: center;
+      max-width: 96%;
+      height: clamp(65px, 12vh, 104px);
+    }
+    h1 {
+      font-weight: 600;
+      font-size: clamp(23px, 4.3vh, 42px);
+      letter-spacing: -0.035em;
+      margin: 0.3em 0 0.18em;
+    }
+    p {
+      margin: 0;
+      color: #dad9d7;
+      font-size: clamp(15px, 2.25vh, 22px);
+      line-height: 1.32;
+      text-wrap: balance;
+    }
+    #scene {
+      width: 100%;
+      flex: 1;
+      min-height: 0;
+      max-width: 1200px;
+      user-select: none;
+    }
+    svg {
+      stroke: #eeede9;
+      fill: #272727;
+      stroke-linejoin: round;
+      stroke-linecap: round;
+      stroke-width: 1.45;
+    }
+    text {
+      fill: #faf9f6;
+      stroke: none;
+      font-weight: 600;
+      font-size: 18px;
+      text-anchor: middle;
+    }
+    .mono {
+      font:
+        16px "Liberation Mono",
+        monospace;
+    }
+    .fine {
+      stroke: #949494;
+      stroke-width: 1;
+    }
+    .dark {
+      fill: #101010;
+    }
+    .top {
+      fill: #393939;
+    }
+    .side {
+      fill: #202020;
+    }
+    .hot {
+      fill: #bc386e;
+    }
+    .ink {
+      fill: #ff81ae;
+    }
+    #selector {
+      cursor: ns-resize;
+      touch-action: none;
+      outline: none;
+    }
+    #selector:focus-visible .handle {
+      stroke: #ff82b4;
+      stroke-width: 4;
+    }
+    footer {
+      width: min(90%, 850px);
+      margin: 0 auto 2vh;
+      display: flex;
+      gap: 14px;
+      align-items: center;
+    }
+    button {
+      background: none;
+      color: inherit;
+      cursor: pointer;
+      border: none;
+      padding: 6px;
+      border-radius: 6px;
+      display: grid;
+      place-items: center;
+    }
+    button:hover {
+      background: #393939;
+    }
+    button svg {
+      width: 21px;
+      height: 21px;
+      fill: none;
+      stroke-width: 2;
+    }
+    button span {
+      font-size: 15px;
+      font-weight: bold;
+      white-space: nowrap;
+    }
+    input {
+      min-width: 32px;
+      flex: 1;
+      cursor: pointer;
+      accent-color: #ef669b;
+    }
+    time {
+      font: 14px monospace;
+      color: #ccc;
+    }
+    #lab {
+      border: 1px solid #777;
+      padding: 8px 15px;
+      border-radius: 25px;
+    }
+    #hint {
+      display: none;
+      text-align: center;
+      font-size: clamp(14px, 2.4vh, 22px);
+      padding: 1vh;
+    }
+    b {
+      color: #181818;
+      background: #eee;
+      border-radius: 30px;
+      padding: 3px 10px;
+      margin-right: 7px;
+    }
+    @media (max-width: 600px) {
+      footer {
+        width: 96%;
+        gap: 3px;
+      }
+      #lab {
+        padding: 7px 10px;
+      }
+      header {
+        height: 125px;
+      }
+      h1 {
+        font-size: 28px;
+      }
+      p {
+        font-size: 16px;
+      }
+      #scene {
+        flex: 0 1 auto;
+        aspect-ratio: 560/535;
+      }
+      main {
+        gap: 1vh;
+      }
+      time {
+        font-size: 12px;
+      }
+    }
+    @media (max-height: 510px) {
+      h1 {
+        margin: 0;
+      }
+      footer {
+        margin-bottom: 2px;
+      }
+      header {
+        height: 53px;
+      }
+      #hint {
+        font-size: 13px;
+      }
+    }
+  </style>
+  <body>
+    <main>
+      <header aria-live="polite">
+        <h1 id="heading"></h1>
+        <p id="caption"></p>
+      </header>
+      <svg
+        id="scene"
+        viewBox="0 0 560 535"
+        xmlns="http://www.w3.org/2000/svg"
+        aria-label="Browser, CORS barrier and servers"
+      >
+        <defs>
+          <pattern
+            id="stripes"
+            width="17"
+            height="18"
+            patternUnits="userSpaceOnUse"
+            patternTransform="skewX(-30)"
+          >
+            <rect width="17" height="18" fill="#ecebe8" stroke="none" />
+            <rect width="9" height="18" fill="#b43967" stroke="none" />
+          </pattern>
+          <g id="rack">
+            <path class="top" d="M0 0l22 -15h181L181 0Z" />
+            <path class="side" d="M181 0l22 -15v95l-22 15Z" />
+            <rect width="181" height="95" />
+            <path class="dark" d="M0 0H181V31H0Z" />
+            <g id="hardware">
+              <rect x="9" y="39" width="163" height="19" rx="2" class="fine" />
+              <path
+                d="M17 44v9m6 0v-9m6 0v9m6 0v-9m6 0v9m6 0v-9m6 0v9m6 0v-9m6 0v9m6 0v-9m6 0v9m6 0v-9m6 0v9m6 0v-9"
+                stroke="#858585"
+                stroke-width="2"
+              />
+              <path d="M135 46v5m8 0v-5m8 0v5" stroke-width="3" />
+              <circle cx="163" cy="48" r="2" fill="#ff78ad" stroke="none" />
+              <path d="M186 40l12 -8m-12 13 12 -8m-12 13 12 -8" class="fine" />
+            </g>
+            <use href="#hardware" y="27" />
+            <path d="M12 95v6h24v-6m106 0v6h24v-6" />
+          </g>
+          <g id="cookie">
+            <circle r="22" fill="#ffcb62" stroke="#ffe3ab" />
+            <path
+              d="M-11 -6l4 -4 4 6 -5 2ZM2 5l5 -4 3 5 -6 4ZM5 -15l6 3 -3 5 -5 -3ZM-12 6l5 2 -2 6 -6 -3ZM13 -3h4v5h-4Z"
+              fill="#533421"
+              stroke="none"
+            />
+          </g>
+        </defs>
+        <g id="world">
+          <g id="network">
+            <path id="route" d="M131 138Q68 208 114 359" stroke-dasharray="5 7" fill="none" stroke="#aaa" />
+            <path id="second" d="M427 138Q498 203 424 296" stroke-dasharray="5 7" fill="none" stroke="#aaa" />
+            <g transform="translate(43 33) skewY(4)">
+              <use href="#rack" />
+              <text id="domain" x="90" y="22">scores.example</text>
+            </g>
+            <g id="weather" transform="translate(308 33) skewY(4)">
+              <use href="#rack" />
+              <text x="90" y="22">weather.example</text>
+            </g>
+          </g>
+          <g id="base" transform="translate(33 441) skewY(6)">
+            <path d="M0 0L65 -66H481L416 0Z" class="top" />
+            <path d="M416 0l65 -66v22l-65 66Z" class="side" />
+            <path d="M0 0H416V22H0Z" />
+            <text id="machine" x="208" y="17" style="font-size: 16px">Browser</text>
+            <path d="M14 -6H412L458 -53H65Z" fill="#242424" stroke="#656565" />
+          </g>
+          <g transform="translate(231 218) skewY(6)">
+            <rect x="6" y="-5" width="264" height="157" rx="10" class="top" />
+            <rect width="264" height="157" rx="10" />
+            <path d="M10 12l6 -6h60l6 6h170M9 26l6 -6m-6 6 6 6M9 42H255" class="fine" fill="none" />
+            <rect x="23" y="16" width="232" height="21" rx="10" fill="#151515" stroke="#b6b6b6" />
+            <path d="M34 25v-2a3 3 0 0 1 6 0v2m-7 0h8v6h-8Z" fill="none" />
+            <text id="url" x="147" y="31" style="font-size: 15px">https://app.example</text>
+            <g id="page">
+              <rect x="14" y="52" width="111" height="72" rx="5" class="dark" />
+              <rect x="136" y="52" width="114" height="72" rx="5" class="dark" />
+              <text id="label" x="70" y="78">Scores</text>
+              <text id="result" x="70" y="107" style="font-size: 24px">···</text>
+              <g id="sun" transform="translate(168 82)">
+                <path d="M0 -23v6M17 -17l-5 5M23 0h-6M-17 -17l5 5M-23 0h6" stroke="#ffc051" />
+                <circle r="13" fill="#ffb329" />
+                <path d="M-15 22a8 8 0 0 1 -2 -16A13 13 0 0 1 7 8a7 7 0 0 1 2 14Z" />
+                <text x="53" y="14" style="font-size: 20px">21°C</text>
+              </g>
+              <text id="wait" x="194" y="93">Weather</text>
+              <use href="#cookie" id="jar" x="192" y="88" />
+              <path class="fine" d="M16 135h231M16 144h172" />
+            </g>
+            <g id="tool">
+              <text x="129" y="72" class="mono">GET /scores</text>
+              <path d="M12 84h238" class="fine" />
+              <text x="130" y="112" id="toolReply" class="mono"></text>
+            </g>
+          </g>
+          <g id="parcel">
+            <path d="M-60 -32l22 -20H82L60 -32Z" fill="#48343d" />
+            <path d="M60 -32l22 -20v65L60 33Z" fill="#30242a" />
+            <rect x="-60" y="-32" width="120" height="65" fill="#352830" />
+            <path d="M-11 -32l22 -20H31L9 -32Z" fill="#93536e" stroke="none" />
+            <rect x="-51" y="-23" width="102" height="48" rx="4" class="dark" stroke="#bbb" />
+            <text id="parcelName" y="-3" style="font-size: 16px">200 OK</text>
+            <text y="17" id="payload" class="mono ink">2 – 1</text>
+          </g>
+          <g id="checkpoint" transform="translate(200 458) skewY(6)">
+            <path d="M-17 -84l14 -13h34L17 -84ZM17 -84l14 -13v84L17 0Z" class="top" />
+            <rect x="-17" y="-84" width="34" height="84" />
+            <path d="M-11 -27h22m-22 6h22m-22 6h22" class="fine" />
+            <rect x="-13" y="-78" width="26" height="30" rx="3" class="dark" />
+            <path id="signal" d="M-6 -69l12 12m-12 0 12 -12" fill="none" stroke-width="3" />
+            <g transform="translate(24 -59)">
+              <g id="arm">
+                <rect x="0" y="-7" width="64" height="14" rx="2" fill="url(#stripes)" />
+                <circle r="5" />
+              </g>
+            </g>
+          </g>
+          <g id="request">
+            <rect x="-42" y="-18" width="84" height="36" rx="4" class="hot" />
+            <text y="6" id="verb">GET</text>
+            <use href="#cookie" id="login" x="39" y="-17" />
+          </g>
+          <g id="forecast">
+            <rect x="-36" y="-17" width="72" height="34" rx="4" class="hot" />
+            <text y="6" id="degree">GET</text>
+          </g>
+          <g id="callout">
+            <path id="leader" fill="none" class="fine" />
+            <circle r="13" class="hot" />
+            <text y="6" id="num" style="font-size: 16px">1</text>
+            <text x="22" y="6" style="text-anchor: start" id="note"></text>
+          </g>
+        </g>
+        <g id="origins"></g>
+        <g
+          id="selector"
+          role="slider"
+          tabindex="0"
+          aria-label="Access-Control-Allow-Origin"
+          aria-valuemin="0"
+          aria-valuemax="3"
+          aria-orientation="vertical"
+        >
+          <path d="M67 24l13 -13h395l-13 13Z" class="top" />
+          <path d="M462 24l13 -13v180l-13 13Z" />
+          <rect x="67" y="24" width="395" height="180" />
+          <rect x="67" y="24" width="395" height="30" class="dark" />
+          <text x="264" y="45">scores.example</text>
+          <text class="mono" x="265" y="76">Access-Control-Allow-Origin</text>
+          <rect x="83" y="84" width="363" height="112" class="top" stroke="#999" />
+          <path
+            d="M83 112H446M83 140H446M83 168H446M506 98v84M499 98h14m-14 28h14m-14 28h14m-14 28h14"
+            class="fine"
+          />
+          <g id="knob">
+            <path d="M446 0H506" />
+            <rect x="80" y="-14" width="369" height="28" rx="3" class="hot" />
+            <circle cx="506" r="24" class="handle" />
+            <circle cx="506" r="18" fill="#efefed" />
+            <path d="M500 -5l6 -6 6 6M500 5l6 6 6 -6" fill="none" stroke="#181818" stroke-width="3" />
+          </g>
+          <g id="rows"></g>
+          <path d="M128 226v68h-10l16 24 16 -24h-10v-68Z" fill="none" />
+        </g>
+      </svg>
+      <div id="hint"><b>Try it</b>Drag the dial or select a header</div>
+    </main>
+    <footer>
+      <button id="play" aria-label="Pause"></button>
+      <button id="replay" aria-label="Replay">
+        <svg viewBox="0 0 24 24"><path d="M4 10a8.5 8.5 0 1 1 1 7M4 4v6h6" /></svg>
+      </button>
+      <input type="range" min="0" max="56" value="0" step=".05" id="seek" aria-label="Lesson timeline" />
+      <time id="clock"></time><button id="lab"><span>Try it</span></button>
+      <button id="full" aria-label="Toggle fullscreen">
+        <svg viewBox="0 0 24 24"><path d="M3 9V3H9M15 3h6v6M21 15v6h-6M9 21H3v-6" /></svg>
+      </button>
+    </footer>
+    <script>
+      const $ = (id) => document.getElementById(id),
+        attr = (id, k, v) => $(id).setAttribute(k, v),
+        show = (id, v) => ($(id).style.display = v ? "" : "none"),
+        trans = (id, v) => attr(id, "transform", v),
+        put = (id, v) => {
+          if ($(id).textContent !== v) $(id).textContent = v;
+        },
+        clamp = (x) => Math.max(0, Math.min(1, x)),
+        ease = (x) => clamp(x) ** 2 * (3 - 2 * clamp(x)),
+        move = (id, x, y, s = 1) => trans(id, "translate(" + x + " " + y + ") scale(" + s + ")");
+      const values = ["(none)", "https://other.example", "*", "https://app.example"];
+      $("rows").innerHTML = values
+        .map(
+          (v, i) =>
+            '<text x="99" y="' +
+            (104 + i * 28) +
+            '" class="mono" style="text-anchor:start;font-size:18px">' +
+            v +
+            "</text>",
+        )
+        .join("");
+      const origins = ["app", "scores"];
+      $("origins").innerHTML = origins
+        .map(
+          (host, i) => `<g transform="translate(25 ${52 + i * 235})" id="line${i}">
+<rect width="510" height="55" rx="9" class="top"/><rect x="10" y="9" width="490" height="37" rx="18" class="dark"/>
+<text x="255" y="34" class="mono" style="font-size:21px">https://${host}.example</text>
+${["https", host + ".example", "443"]
+  .map(
+    (v, j) => `<g id="bit${i}${j}" transform="translate(${[0, 128, 392][j]} 0)">
+<path d="M${j === 1 ? 127 : 59} 55v30" class="fine"/>
+<rect id="color${i}${j}" y="85" width="${j === 1 ? 254 : 118}" height="55" rx="5"/>
+<text x="${j === 1 ? 127 : 59}" y="118" class="mono" style="font-size:20px">${v}</text>
+<text x="${j === 1 ? 127 : 59}" y="167">${["Scheme", "Host", "Port"][j]}</text></g>`,
+  )
+  .join("")}</g>`,
+        )
+        .join("");
+      const script = [
+        [0, "How CORS works", "One page asks two servers for scores and weather."],
+        [5, "Two replies arrive", "Both servers send data back to the browser."],
+        [
+          10,
+          "Only one gets through",
+          "Only the weather server gives this page permission to read its reply.",
+        ],
+        [
+          15,
+          "What is an origin?",
+          "An origin combines the scheme, host and port. HTTPS defaults to port 443.",
+        ],
+        [20, "Different hosts", "Even with the same scheme and port, these are different origins."],
+        [
+          25,
+          "A successful request",
+          "The scores server replies with 200 OK. The browser still has a check to make.",
+        ],
+        [
+          30,
+          "The browser checks permission",
+          "Without an allow header, the page’s JavaScript can’t read the scores.",
+        ],
+        [
+          35,
+          "Why have a gate?",
+          "What if a stranger’s page requests your inbox and the browser sends your login cookie?",
+        ],
+        [
+          40,
+          "Your inbox stays private",
+          "Without permission, the browser hides the reply from the stranger’s script.",
+        ],
+        [
+          45,
+          "Outside the browser",
+          "A standalone API client can read the same scores response. It doesn’t enforce CORS.",
+        ],
+        [
+          50,
+          "Let the page read the scores",
+          "The server sets Access-Control-Allow-Origin to share the scores.",
+        ],
+      ];
+      let t = 0,
+        choice = 0,
+        playing = !matchMedia("(prefers-reduced-motion: reduce)").matches,
+        last = performance.now(),
+        changed = -5;
+      const answers = [
+        ["Blocked", "The server sent no allow header. The page can’t read the scores."],
+        ["Blocked", "The header allows other.example. This page runs on app.example."],
+        ["Allowed", "The wildcard allows any origin for this request without credentials."],
+        ["Allowed", "The header matches https://app.example. The page can read the scores."],
+      ];
+      function progressValue(now, pass) {
+        return pass ? ease((now - changed - 220) / 450) : 0;
+      }
+      function render(now) {
+        const lab = t >= 56,
+          origin = t >= 15 && t < 25,
+          mail = t >= 35 && t < 45,
+          client = t >= 45 && t < 50,
+          panel = t >= 50;
+        let [, title, desc] = script.findLast((row) => t >= row[0]);
+        if (lab) [title, desc] = answers[choice];
+        put("heading", title);
+        put("caption", desc);
+        show("world", !origin);
+        show("origins", origin);
+        show("selector", panel);
+        $("selector").tabIndex = lab ? 0 : -1;
+        $("hint").style.display = lab ? "block" : "none";
+        $("seek").value = t;
+        put("clock", "0:" + String(Math.floor(t)).padStart(2, "0"));
+        if (origin) {
+          for (let i = 0; i < 2; i++) {
+            attr("line" + i, "opacity", ease((t - 15 - i * 3.6) / 0.4));
+            for (let j = 0; j < 3; j++) {
+              const start = 15.5 + j * 1.04,
+                u = ease((t - start) / 0.55);
+              attr("bit" + i + j, "opacity", u);
+              attr("bit" + i + j, "transform", "translate(" + [0, 128, 392][j] + " " + -34 * (1 - u) + ")");
+              attr(
+                "color" + i + j,
+                "fill",
+                (t >= 20 ? j === 1 : t >= start && t < start + 1.04) ? "#b5366b" : "#303030",
+              );
+            }
+          }
+          return;
+        }
+
+        show("network", !panel);
+        show("weather", t < 15);
+        show("second", t < 15);
+        show("page", !client);
+        show("tool", client);
+        show("checkpoint", !client);
+        put("machine", client ? "API testing tool" : "Browser");
+        put(
+          "url",
+          mail ? "https://stranger.example" : client ? "https://scores.example" : "https://app.example",
+        );
+        put("domain", mail ? "mail.example" : "scores.example");
+        show("jar", mail);
+        show("sun", !mail && t >= 8);
+        show("wait", t < 8);
+        let local = t < 15 ? t : t < 35 ? t - 25 : t < 45 ? t - 35 : t < 50 ? t - 45 : t - 50;
+        const duration = client ? 1.2 : 2.65;
+        const u = ease((local - 0.65) / duration);
+        attr("request", "opacity", 1 - ease((local - duration - 0.28) / 0.37));
+        show("request", !panel && local < duration + 0.65);
+        move("request", 114 + 67 * (1 - u) ** 4 - 18 * Math.sin(Math.PI * u) + 17 * u, 318 - 148 * u);
+        show("login", mail);
+        put("verb", mail ? "Inbox?" : "GET");
+        show("forecast", t >= 0.95 && t < 8);
+        attr(
+          "forecast",
+          "opacity",
+          ease((t - 0.95) / 0.35) *
+            (1 - ease((t - 3.4) / 0.4) + ease((t - 5) / 0.4) - ease((t - 7.65) / 0.35)),
+        );
+        let f = ease((t - 1) / 2.8) - ease((t - 5) / 3);
+        move("forecast", 424 + 32 * Math.sin(f * Math.PI), 313 - 153 * f);
+        put("degree", t >= 5 ? "21°C" : "GET");
+        let p = panel ? 1 : ease((local - (t < 15 ? 5 : client ? 1.95 : 3.4)) / (client ? 1.55 : 2.35));
+        const pass = lab && choice >= 2;
+        let a = lab ? ease((now - changed) / 400) : 0;
+        let open = pass ? a : 0;
+        if (t >= 50 && !lab) choice = 0;
+        attr("selector", "opacity", ease((t - 50) / 0.38));
+        attr(
+          "world",
+          "opacity",
+          origin
+            ? 0
+            : t >= 25 && t < 26
+              ? ease((t - 25) / 0.45)
+              : t > 14 && t < 15
+                ? ease((15 - t) / 0.5)
+                : 1,
+        );
+        trans("arm", "rotate(" + (-57 - open * 49) + ")");
+        attr("signal", "d", pass ? "M-8 -63l5 6 11 -13" : "M-6 -69l12 12m-12 0 12 -12");
+        show("parcel", (p > 0 || panel) && progressValue(now, pass) < 1);
+        const progress = progressValue(now, pass);
+        trans(
+          "parcel",
+          "translate(" +
+            (131 - 32 * Math.sin(p * Math.PI) - 10 * p + progress * 172) +
+            " " +
+            (166 + 227 * p - 66 * progress) +
+            ") skewY(6) scale(" +
+            (0.65 + 0.35 * p) * (1 - progress) +
+            ")",
+        );
+        attr("parcel", "opacity", clamp(p * 6) * (client ? 1 - ease((local - 3.9) / 0.45) : 1));
+        put("parcelName", "200 OK");
+        put("payload", mail ? "Inbox" : panel || t >= 30 ? "Scores" : "2 – 1");
+        put("toolReply", local > 3.55 ? '200 OK   {score: "2–1"}' : "Waiting…");
+        put(
+          "label",
+          mail
+            ? "Inbox"
+            : pass
+              ? "Scores"
+              : (t >= 10 && t < 15) || (t >= 30 && t < 35) || panel
+                ? "CORS"
+                : "Scores",
+        );
+        put(
+          "result",
+          pass
+            ? progress > 0.7
+              ? "2 – 1"
+              : "···"
+            : mail
+              ? t >= 40
+                ? "Hidden"
+                : "···"
+              : (t >= 10 && t < 15) || (t >= 30 && t < 35) || panel
+                ? "error"
+                : "···",
+        );
+        let call =
+          t < 4
+            ? [231, 191, "Two requests", "M-14 0H-42L-65 15"]
+            : t >= 8 && t < 15
+              ? [211, 172, "Weather allowed", "M169 6l48 45v18"]
+              : t >= 25 && t < 30
+                ? [246, 181, "Server reply", "M-14 0H-44L-74 35"]
+                : t >= 30 && t < 35
+                  ? [244, 177, "Browser check", "M-14 0H-41V133L-30 165"]
+                  : mail
+                    ? [245, 192, t < 40 ? "Login cookie" : "Reply hidden", "M-14 0L-43 0 -69 24"]
+                    : client
+                      ? [247, 178, "No browser gate", "M-15 0L-41 0V180"]
+                      : null;
+        show("callout", !!call);
+        if (call) {
+          move("callout", call[0], call[1]);
+          put("note", call[2]);
+          attr("leader", "d", call[3]);
+          put("num", (t >= 8 && t < 15) || (t >= 30 && t < 35) || (t >= 40 && t < 45) ? "2" : "1");
+        }
+        move("knob", 0, 98 + choice * 28);
+        attr("selector", "aria-valuenow", choice);
+        attr("selector", "aria-valuetext", values[choice]);
+        for (let i = 0; i < 4; i++) $("rows").children[i].style.fontWeight = i === choice ? "bold" : "normal";
+      }
+      function controls() {
+        const name = playing ? "Pause" : t >= 56 ? "Replay" : "Play";
+        attr("play", "aria-label", name);
+        $("play").innerHTML =
+          '<svg viewBox="0 0 24 24">' +
+          (playing
+            ? '<path d="M8 5v14M16 5v14" stroke-width="4"/>'
+            : '<path fill="white" d="M6 4l13 8 -13 8Z"/>') +
+          "</svg>";
+      }
+      function seek(s, run) {
+        t = Math.min(56, Math.max(0, s));
+        playing = run && t < 56;
+        last = performance.now();
+        choice = 0;
+        changed = -5000;
+        controls();
+        render(last);
+      }
+      function tick(now) {
+        if (playing) {
+          t = Math.min(56, t + Math.max(0, now - last) / 1000);
+          if (t >= 56) {
+            playing = false;
+            controls();
+          }
+        }
+        if (playing || now - changed < 800 || (last < now && t === 56 && $("hint").style.display !== "block"))
+          render(now);
+        last = now;
+        requestAnimationFrame(tick);
+      }
+      $("play").onclick = () => seek(t >= 56 ? 0 : t, !playing);
+      $("replay").onclick = () => seek(0, true);
+      $("lab").onclick = () => {
+        seek(56, false);
+        $("selector").focus();
+      };
+      $("seek").oninput = (e) => seek(+e.target.value, playing);
+      $("full").onclick = () =>
+        document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+      function select(n) {
+        if (t < 56) seek(56, false);
+        n = Math.max(0, Math.min(3, n));
+        if (n !== choice) {
+          choice = n;
+          changed = performance.now();
+          render(changed);
+        }
+      }
+      let drag = null;
+      function dragTo(e) {
+        let y = new DOMPoint(e.clientX, e.clientY).matrixTransform($("selector").getScreenCTM().inverse()).y;
+        select(Math.round((y - 98) / 28));
+      }
+      $("selector").onpointerdown = (e) => {
+        drag = e.pointerId;
+        $("selector").setPointerCapture(drag);
+        dragTo(e);
+      };
+      $("selector").onpointermove = (e) => {
+        if (drag === e.pointerId) dragTo(e);
+      };
+      $("selector").onlostpointercapture = () => (drag = null);
+      $("selector").onkeydown = (e) => {
+        let n = {
+          ArrowDown: choice + 1,
+          ArrowUp: choice - 1,
+          ArrowLeft: choice - 1,
+          ArrowRight: choice + 1,
+          Home: 0,
+          End: 3,
+        }[e.key];
+        if (n !== undefined) {
+          e.preventDefault();
+          select(n);
+        }
+      };
+      document.onkeydown = (e) => {
+        if (e.defaultPrevented || e.target.matches("button,input")) return;
+        if (e.code === "Space") {
+          e.preventDefault();
+          $("play").click();
+        }
+        if (e.key === "ArrowLeft" || e.key === "ArrowRight")
+          seek(t + (e.key === "ArrowLeft" ? -5 : 5), playing);
+      };
+      seek(0, playing);
+      requestAnimationFrame(tick);
+    </script>
+  </body>
+</html>

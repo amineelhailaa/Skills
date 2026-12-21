@@ -1,0 +1,4 @@
+interface:
+  display_name: "Wireframe Motion"
+  short_description: "Build interactive 2.5D technical explainers and videos"
+  default_prompt: "Use $wireframe-motion to turn a technical concept into an interactive animated lesson."

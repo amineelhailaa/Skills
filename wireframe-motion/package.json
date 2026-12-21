@@ -1,0 +1,10 @@
+{
+  "private": true,
+  "scripts": {
+    "test": "node scripts/test.cjs",
+    "export": "node scripts/export.cjs"
+  },
+  "devDependencies": {
+    "playwright": "1.66.1"
+  }
+}
